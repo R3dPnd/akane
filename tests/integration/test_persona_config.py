@@ -63,7 +63,7 @@ def test_persona_block(config):
     assert (p.name, p.wake_phrase) == ("Akane", "ok Akane")
     assert p.data_dir == Path("~/.akane").expanduser()
     assert (p.api_port, p.ui_port) == (8000, 3000)
-    assert p.theme == "rose"
+    assert p.theme == "glass"
 
 
 def test_runtime_loader_accepts_the_config(runtime_on_path):
@@ -200,8 +200,10 @@ def test_runtime_supports_speaking_typed_replies(runtime_on_path):
     assert hasattr(Orchestrator, "_speak_queued")
 
 
-def test_runtime_ui_has_the_rose_theme():
-    assert '[data-theme="rose"]' in (RUNTIME_DIR / "ui" / "src" / "theme.css").read_text()
+def test_runtime_ui_uses_pnd_lib_react():
+    pkg = json.loads((RUNTIME_DIR / "ui" / "package.json").read_text())
+    assert pkg["dependencies"]["pnd-lib-react"].startswith("github:R3dPnd/pnd-lib-react#v")
+    assert "tailwindcss" not in pkg.get("devDependencies", {})
 
 
 def test_local_example_documents_the_user_block():
