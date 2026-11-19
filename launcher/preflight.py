@@ -8,6 +8,8 @@ there), so they're resolved against paths.RUNTIME_DIR here too.
 
 from __future__ import annotations
 
+import json
+import re
 import socket
 import subprocess
 from collections.abc import Callable
@@ -77,6 +79,27 @@ def _check_electron() -> list[Problem]:
                     "run scripts/fix_electron.sh")]
 
 
+def _check_ui_library() -> list[Problem]:
+    """The installed pnd-lib-react must be the version runtime/ui pins, else the
+    dashboard builds against stale styles or components."""
+    ui = paths.RUNTIME_DIR / "ui"
+    try:
+        spec = json.loads((ui / "package.json").read_text())["dependencies"]["pnd-lib-react"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+    pinned = re.search(r"#v(\d+\.\d+\.\d+)$", spec)
+    if not pinned:
+        return []
+    try:
+        installed = json.loads((ui / "node_modules" / "pnd-lib-react" / "package.json").read_text())["version"]
+    except (OSError, ValueError, KeyError):
+        installed = None
+    if installed == pinned.group(1):
+        return []
+    return [Problem("error", f"dashboard UI library pnd-lib-react {installed or 'is not installed'}, "
+                    f"but runtime/ui pins {pinned.group(1)}", "run `cd runtime/ui && npm ci`")]
+
+
 def _check_job_app(config: dict[str, Any], healthy: Callable[[str], bool]) -> list[Problem]:
     url = ((config.get("job_search") or {}).get("base_url") or "").rstrip("/")
     if not url or healthy(url):
@@ -116,6 +139,7 @@ def check(
         problems += _check_voice_model(config)
     if electron:
         problems += _check_electron()
+    problems += _check_ui_library()
     problems += _check_router(config, ollama_models()) + _check_node_servers(config)
     problems += _check_job_app(config, job_app_healthy)
     return problems

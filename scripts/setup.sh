@@ -16,7 +16,9 @@ say "Python venv"
 .venv/bin/pip install -q -r requirements-dev.txt
 
 say "Dashboard UI dependencies"
-[ -d runtime/ui/node_modules ] || (cd runtime/ui && npm ci --silent)
+if [ ! -d runtime/ui/node_modules ] || [ runtime/ui/package-lock.json -nt runtime/ui/node_modules/.package-lock.json ]; then
+  (cd runtime/ui && npm ci --silent)
+fi
 scripts/fix_electron.sh   # npm's Electron install silently breaks on Node 26
 
 say "Ollama and the akane-router model"

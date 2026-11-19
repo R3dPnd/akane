@@ -3,6 +3,7 @@ what the user is told when something is missing."""
 
 from __future__ import annotations
 
+import json
 import socket
 import subprocess
 
@@ -11,6 +12,18 @@ import pytest
 from launcher import paths, preflight
 
 API, UI = 8000, 3000
+
+
+def _write_ui_lib(rt, pinned, installed):
+    ui = rt / "ui"
+    lib = ui / "node_modules" / "pnd-lib-react"
+    lib.mkdir(parents=True, exist_ok=True)
+    (ui / "package.json").write_text(
+        json.dumps({"dependencies": {"pnd-lib-react": f"github:R3dPnd/pnd-lib-react#v{pinned}"}}))
+    if installed is None:
+        (lib / "package.json").unlink(missing_ok=True)
+    else:
+        (lib / "package.json").write_text(json.dumps({"version": installed}))
 
 
 @pytest.fixture()
@@ -26,6 +39,7 @@ def runtime(tmp_path, monkeypatch):
     electron = rt / "ui" / "node_modules" / "electron"
     electron.mkdir(parents=True)
     (electron / "path.txt").write_text("Electron.app/Contents/MacOS/Electron")
+    _write_ui_lib(rt, pinned="0.2.1", installed="0.2.1")
     notes = tmp_path / "pnd-notes" / "server"
     notes.mkdir(parents=True)
     (notes / "pnd-notes.mjs").write_text("")
@@ -151,6 +165,27 @@ def test_broken_electron_is_an_error_when_a_window_is_needed(runtime):
     assert problem.level == "error"
     assert "Electron" in problem.message
     assert "scripts/fix_electron.sh" in problem.fix
+
+
+def test_ui_library_matching_the_pin_passes(runtime):
+    assert _check() == []
+
+
+@pytest.mark.parametrize("installed", [None, "0.2.0"])
+def test_missing_or_stale_ui_library_is_an_error(runtime, installed):
+    _write_ui_lib(runtime, pinned="0.2.1", installed=installed)
+    (problem,) = _check()
+    assert problem.level == "error"
+    assert "pnd-lib-react" in problem.message
+    assert "cd runtime/ui && npm ci" in problem.fix
+
+
+def test_unpinned_ui_library_is_not_checked(runtime):
+    (runtime / "ui" / "package.json").write_text(
+        json.dumps({"dependencies": {"pnd-lib-react": "^0.2.0"}}))
+    assert _check() == []
+    (runtime / "ui" / "package.json").write_text("not json")
+    assert _check() == []
 
 
 def test_unreachable_job_app_is_only_a_warning(runtime):

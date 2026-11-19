@@ -14,7 +14,7 @@ persona:
   data_dir: ~/.akane
   api_port: 8000
   ui_port: 3000
-  theme: glass            # dashboard theme: glass | arcade (pnd-lib-react)
+  theme: glass  # dashboard theme: glass | arcade (pnd-lib-react)
 
 audio:
   sample_rate: 16000
