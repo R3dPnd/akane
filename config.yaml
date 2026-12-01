@@ -72,6 +72,17 @@ ollama:
     - When the user asks to find jobs, read the morning report, or dismiss,
       apply to or update a lead, call the tool immediately. Never ask
       "would you like me to…?" for these.
+  # Typed chat only (dashboard streams), added after system_prompt with
+  # today's date. Without it the voice rule above made the router reply "I'll
+  # give you a summary…" and stop, in text chats.
+  chat_prompt: |
+    This is a typed chat, not voice, so the one-or-two-sentence limit above
+    doesn't apply. When the answer can come from what you already know (the
+    notes below, this conversation), give it yourself, in full: a few short
+    paragraphs or a short list is fine. Never reply with only a promise to
+    answer ("I'll give you…", "let me gather…") — either answer now or call
+    the tool that will. Use today's date to tell what is happening now from
+    what starts later.
   # Low on purpose: at 0.7 the 7B router often skipped the tool call and still
   # said it had acted ("I've set a reminder"). 0.1 measured far more reliable.
   temperature: 0.1
@@ -194,6 +205,17 @@ focus_areas:
   # Akane needs at least one. Notebook topics (Phase 3) replace this idea.
   - name: general
     description: "Anything — planning, thinking out loud, questions, the day ahead."
+    enabled: true
+
+  # Career: the user's profile, target roles and plan live in
+  # ~/.akane/focus_areas/career/ and are folded into every career chat.
+  # Per-area tools and search come with
+  # docs/superpowers/specs/2026-12-01-akane-focus-areas-career-design.md.
+  - name: career
+    description: >
+      The user's career — current role, the MS, and the path to a full-time
+      security engineering role that uses coding, plus community-college
+      teaching on the side. Ground advice in their career notes.
     enabled: true
 
 mcp:
